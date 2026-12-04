@@ -13,6 +13,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.MediaStore;
 import android.view.View;
+import android.view.MotionEvent;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -69,6 +70,19 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void bindUi() {
+        previewView.setOnTouchListener((view, event) -> {
+            if (event.getAction() == MotionEvent.ACTION_UP && camera != null && pro) {
+                MeteringPointFactory factory = previewView.getMeteringPointFactory();
+                MeteringPoint point = factory.createPoint(event.getX(), event.getY());
+                FocusMeteringAction action = new FocusMeteringAction.Builder(point)
+                    .setAutoCancelDuration(3, java.util.concurrent.TimeUnit.SECONDS)
+                    .build();
+                camera.getCameraControl().startFocusAndMetering(action);
+                proStatus.setText("Fokus dan pengukuran cahaya diarahkan ke titik sentuh");
+                return true;
+            }
+            return pro && event.getAction() == MotionEvent.ACTION_DOWN;
+        });
         findViewById(R.id.captureButton).setOnClickListener(v -> captureMedia());
         findViewById(R.id.switchButton).setOnClickListener(v -> { front=!front; selector=front?CameraSelector.DEFAULT_FRONT_CAMERA:CameraSelector.DEFAULT_BACK_CAMERA; startCamera(); });
         findViewById(R.id.flashButton).setOnClickListener(v -> {
