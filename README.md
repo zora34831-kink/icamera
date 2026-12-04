@@ -1,40 +1,44 @@
 # ICAMERA
 
-Aplikasi kamera Android oleh **ZORA DEV**.
+Aplikasi Android ICAMERA oleh **Zora Dev**.
 
-## Informasi pembaruan
+## Pemeriksaan pembaruan
 
-Manifest pembaruan daring:
+Aplikasi membaca manifest JSON dari:
+
 `https://raw.githubusercontent.com/zora34831-kink/icamera/main/version.json`
 
-Halaman rilis:
-`https://github.com/zora34831-kink/icamera/releases`
+Manifest memuat:
+- `versionName`: nama versi yang ditampilkan.
+- `versionCode`: angka pembanding versi; harus selalu meningkat.
+- `changelog`: daftar perubahan.
+- `apkUrl`: tautan unduhan langsung APK.
+- `apkSize`: keterangan ukuran APK.
+- `forceUpdate`: penanda pembaruan wajib (ditampilkan sebagai pemberitahuan).
 
-## Menerbitkan versi baru
+## Menerbitkan pembaruan
 
-1. Bangun APK rilis dan tandatangani dengan kunci penandatanganan yang sama dengan versi sebelumnya.
-2. Naikkan `versionCode` dan `versionName` pada konfigurasi Android.
+1. Naikkan `versionCode` dan `versionName` pada `app/build.gradle.kts`.
+2. Bangun APK rilis dan tandatangani dengan kunci yang sama seperti versi sebelumnya.
 3. Buat GitHub Release dengan tag, misalnya `v1.0.1`.
-4. Unggah APK sebagai aset rilis dengan nama yang konsisten, misalnya `ICAMERA.apk`.
-5. Perbarui `version.json` pada cabang `main`: isi versi, catatan perubahan, tautan unduh langsung, ukuran APK, dan status pembaruan wajib.
-6. Pastikan tautan APK dapat diakses publik sebelum mengumumkan pembaruan.
+4. Unggah APK dengan nama persis `ICAMERA.apk`.
+5. Perbarui `version.json` pada cabang `main`: isi versi, catatan perubahan, ukuran, dan tautan langsung APK.
+6. Pastikan aset APK tersedia pada tautan `https://github.com/zora34831-kink/icamera/releases/latest/download/ICAMERA.apk`.
 
-## Format manifest
+**Status saat ini:** kerangka Android dan pemeriksa pembaruan telah ditambahkan. APK belum diterbitkan, jadi tautan unduhan belum aktif sampai rilis pertama dengan aset `ICAMERA.apk` dibuat.
 
-```json
-{
-  "versionName": "1.0.0",
-  "versionCode": 1,
-  "changelog": [
-    "Rilis awal ICAMERA."
-  ],
-  "apkUrl": "https://github.com/zora34831-kink/icamera/releases/latest",
-  "apkSize": "Belum tersedia",
-  "forceUpdate": false
-}
-```
+## Struktur aplikasi
 
-**Penting:** Manifest awal sudah diterbitkan, tetapi repositori ini belum berisi proyek Android maupun berkas APK rilis. Tautan saat ini mengarah ke halaman rilis GitHub. Ganti `apkUrl` dengan tautan aset APK langsung setelah APK pertama diterbitkan.
+- `app/src/main/java/com/icamera/app/MainActivity.kt`: halaman Tentang dan pemeriksaan pembaruan.
+- `app/src/main/AndroidManifest.xml`: izin internet dan aktivitas utama.
+- `app/build.gradle.kts`: konfigurasi aplikasi Android.
+- `version.json`: manifest versi daring.
+
+## Build di AndroidIDE
+
+Buka repositori sebagai proyek Gradle di AndroidIDE, tunggu sinkronisasi, lalu jalankan `assembleDebug` untuk menguji aplikasi. Untuk distribusi, buat APK rilis yang ditandatangani.
+
+Catatan: proyek yang tersedia di repositori ini merupakan kerangka fitur informasi dan pembaruan. Kode kamera dan integrasi Liquid Glass belum disertakan.
 
 ## Pengembang
 
