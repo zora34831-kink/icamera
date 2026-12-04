@@ -255,9 +255,10 @@ private fun ICameraApp(installedCode: Long, installedName: String) {
                                                 val output = MediaStoreOutputOptions.Builder(context.contentResolver, MediaStore.Video.Media.EXTERNAL_CONTENT_URI)
                                                     .setContentValues(values).build()
                                                 try {
-                                                    var pending = cameraController.startRecording(
-                                                        output, ContextCompat.getMainExecutor(context),
-                                                        Consumer { event ->
+                                                    recording = cameraController.startRecording(
+                                                        output,
+                                                        ContextCompat.getMainExecutor(context),
+                                                        Consumer<VideoRecordEvent> { event ->
                                                             if (event is VideoRecordEvent.Finalize) {
                                                                 if (!event.hasError()) lastMedia = event.outputResults.outputUri
                                                                 isRecording = false
@@ -265,8 +266,6 @@ private fun ICameraApp(installedCode: Long, installedName: String) {
                                                             }
                                                         }
                                                     )
-                                                    if (audioPermission) pending = pending.withAudioEnabled()
-                                                    recording = pending.start()
                                                     isRecording = true
                                                 } catch (_: Exception) { isRecording = false }
                                             }
