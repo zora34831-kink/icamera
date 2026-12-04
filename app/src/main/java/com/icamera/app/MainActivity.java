@@ -26,7 +26,6 @@ import androidx.camera.lifecycle.ProcessCameraProvider;
 import androidx.camera.video.*;
 import androidx.camera.view.PreviewView;
 import androidx.core.content.ContextCompat;
-import androidx.exifinterface.media.ExifInterface;
 import com.google.common.util.concurrent.ListenableFuture;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -177,7 +176,7 @@ public class MainActivity extends AppCompatActivity {
     }
     private void applyLutToLastPhoto() {
         if(lastUri==null){toast("Ambil foto terlebih dahulu.");return;}
-        applyLut(lastUri); toast("LUT diterapkan ke foto terakhir.");
+        applyLut(lastUri); applyWatermark(lastUri); toast("LUT diterapkan ke foto terakhir.");
     }
     private void applyLut(Uri uri) {
         if(selectedLut==null)return;
