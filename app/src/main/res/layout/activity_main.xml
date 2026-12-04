@@ -21,6 +21,7 @@
   </HorizontalScrollView>
   <LinearLayout android:id="@+id/proPanel" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="12dp" android:layout_marginTop="8dp" android:background="@drawable/glass_panel" android:visibility="gone">
    <TextView android:id="@+id/proStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Kontrol manual kamera" android:textColor="#FFFFFF" android:textSize="11sp"/>
+   <TextView android:id="@+id/whiteBalanceButton" android:layout_width="wrap_content" android:layout_height="36dp" android:gravity="center" android:paddingStart="14dp" android:paddingEnd="14dp" android:background="@drawable/glass_pill" android:text="OTOMATIS" android:textColor="#FFFFFF" android:textSize="11sp"/>
    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Kompensasi eksposur" android:textColor="#D0D0D8" android:textSize="10sp"/>
    <SeekBar android:id="@+id/exposureSeek" android:layout_width="match_parent" android:layout_height="32dp"/>
   </LinearLayout>
