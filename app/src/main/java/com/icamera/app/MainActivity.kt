@@ -194,54 +194,97 @@ private fun ICameraApp(installedCode: Long, installedName: String) {
                 )
 
                 Column(
-                    Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 24.dp),
+                    Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 22.dp),
                     verticalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        GlassButton("Tentang", cameraBackdrop) { showUpdate = true }
-                        Text("ICAMERA", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                        GlassButton(if (flashOn) "Kilat: Nyala" else "Kilat: Mati", cameraBackdrop) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        GlassButton("TENTANG", cameraBackdrop) { showUpdate = true }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("ICAMERA", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                            Text("ABADIKAN MOMEN", color = Color.White.copy(alpha = 0.68f), fontSize = 8.sp, letterSpacing = 2.sp)
+                        }
+                        GlassButton(if (flashOn) "⚡ NYALA" else "⚡", cameraBackdrop) {
                             flashOn = !flashOn
                             cameraController.enableTorch(flashOn && !frontCamera)
                         }
                     }
 
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .drawBackdrop(
+                                backdrop = cameraBackdrop,
+                                shape = { RoundedCornerShape(32.dp) },
+                                effects = { blur(24.dp.toPx()); lens(10.dp.toPx(), 20.dp.toPx()) },
+                                highlight = { Highlight.Default },
+                                shadow = { Shadow.Default },
+                                innerShadow = { InnerShadow.Default },
+                                onDrawSurface = { drawRect(Color.Black.copy(alpha = 0.34f)) }
+                            )
+                            .padding(horizontal = 18.dp, vertical = 20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(18.dp)
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             listOf(1f, 2f, 3f).forEach { factor ->
+                                val selected = zoom == factor
                                 Text(
-                                    if (factor == 1f) "1×" else factor.toInt().toString() + "×",
-                                    color = if (zoom == factor) Color.White else Color.LightGray,
-                                    modifier = Modifier.drawBackdrop(
-                                        backdrop = cameraBackdrop,
-                                        shape = { CircleShape },
-                                        effects = { blur(18.dp.toPx()); lens(12.dp.toPx(), 22.dp.toPx()) },
-                                        highlight = { Highlight.Default },
-                                        shadow = { Shadow.Default },
-                                        innerShadow = { InnerShadow.Default },
-                                        onDrawSurface = { drawRect(Color.White.copy(alpha = 0.10f)) }
-                                    ).clickable {
-                                        zoom = factor
-                                        cameraController.cameraControl?.setZoomRatio(factor)
-                                    }.padding(horizontal = 15.dp, vertical = 9.dp),
-                                    fontSize = 14.sp
+                                    if (factor == 1f) "1×" else "${factor.toInt()}×",
+                                    color = if (selected) Color(0xFF111111) else Color.White,
+                                    fontSize = 13.sp,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    modifier = Modifier
+                                        .background(if (selected) Color.White else Color.White.copy(alpha = 0.10f), CircleShape)
+                                        .clickable {
+                                            zoom = factor
+                                            cameraController.cameraControl?.setZoomRatio(factor)
+                                        }
+                                        .padding(horizontal = 18.dp, vertical = 10.dp)
                                 )
+                                if (factor != 3f) Spacer(Modifier.width(10.dp))
                             }
                         }
-                        Spacer(Modifier.height(26.dp))
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                            GlassButton("Galeri", cameraBackdrop) {
-                                val uri = lastMedia
-                                val intent = if (uri != null) {
-                                    android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(uri, if (videoMode) "video/*" else "image/*").addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                } else {
-                                    android.content.Intent(android.content.Intent.ACTION_VIEW, MediaStore.Images.Media.EXTERNAL_CONTENT_URI)
+
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(
+                                Modifier.width(64.dp).clickable {
+                                    val uri = lastMedia
+                                    val intent = if (uri != null) {
+                                        android.content.Intent(android.content.Intent.ACTION_VIEW)
+                                            .setDataAndType(uri, if (videoMode) "video/*" else "image/*")
+                                            .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    } else {
+                                        android.content.Intent(android.content.Intent.ACTION_VIEW, MediaStore.Images.Media.EXTERNAL_CONTENT_URI)
+                                    }
+                                    context.startActivity(intent)
+                                },
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Box(
+                                    Modifier.size(48.dp).background(Color.White.copy(alpha = 0.14f), RoundedCornerShape(14.dp)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text("▧", color = Color.White, fontSize = 25.sp)
                                 }
-                                context.startActivity(intent)
+                                Spacer(Modifier.height(5.dp))
+                                Text("GALERI", color = Color.White.copy(alpha = 0.82f), fontSize = 9.sp, letterSpacing = 1.sp)
                             }
+
                             Box(
-                                Modifier.size(76.dp).background(Color.White, CircleShape).padding(5.dp)
-                                    .background(if (isRecording) Color.Red else Color.White, CircleShape)
+                                Modifier.size(82.dp)
+                                    .background(Color.White.copy(alpha = 0.28f), CircleShape)
+                                    .padding(5.dp)
+                                    .background(if (isRecording) Color(0xFFFF453A) else Color.White, CircleShape)
                                     .clickable {
                                         if (videoMode) {
                                             if (isRecording) {
@@ -285,35 +328,50 @@ private fun ICameraApp(installedCode: Long, installedName: String) {
                                     },
                                 contentAlignment = Alignment.Center
                             ) {
-                                if (isRecording) Box(Modifier.size(25.dp).background(Color.White, RoundedCornerShape(5.dp)))
-                                else Box(Modifier.size(58.dp).background(Color.White, CircleShape))
+                                if (isRecording) Box(Modifier.size(27.dp).background(Color.White, RoundedCornerShape(7.dp)))
+                                else Box(Modifier.size(64.dp).background(Color.White, CircleShape))
                             }
-                            GlassButton("Balik", cameraBackdrop) {
-                                frontCamera = !frontCamera
-                                flashOn = false
-                                zoom = 1f
+
+                            Column(
+                                Modifier.width(64.dp).clickable {
+                                    frontCamera = !frontCamera
+                                    flashOn = false
+                                    zoom = 1f
+                                },
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Box(
+                                    Modifier.size(48.dp).background(Color.White.copy(alpha = 0.14f), RoundedCornerShape(14.dp)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text("↻", color = Color.White, fontSize = 27.sp)
+                                }
+                                Spacer(Modifier.height(5.dp))
+                                Text("BALIK", color = Color.White.copy(alpha = 0.82f), fontSize = 9.sp, letterSpacing = 1.sp)
                             }
                         }
-                        Spacer(Modifier.height(22.dp))
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+
+                        Row(
+                            Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.24f), RoundedCornerShape(22.dp)).padding(4.dp),
+                            horizontalArrangement = Arrangement.Center
+                        ) {
                             listOf(false, true).forEach { video ->
-                                Text(
-                                    if (video) "VIDEO" else "FOTO",
-                                    color = if (videoMode == video) Color.White else Color.Gray,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.then(if (videoMode == video) Modifier.drawBackdrop(
-                                            backdrop = cameraBackdrop,
-                                            shape = { RoundedCornerShape(20.dp) },
-                                            effects = { blur(18.dp.toPx()); lens(12.dp.toPx(), 22.dp.toPx()) },
-                                            highlight = { Highlight.Default },
-                                            shadow = { Shadow.Default },
-                                            innerShadow = { InnerShadow.Default },
-                                            onDrawSurface = { drawRect(Color.White.copy(alpha = 0.12f)) }
-                                        ) else Modifier)
+                                val selected = videoMode == video
+                                Box(
+                                    Modifier.weight(1f)
+                                        .background(if (selected) Color.White else Color.Transparent, RoundedCornerShape(18.dp))
                                         .clickable { if (!isRecording) videoMode = video }
-                                        .padding(horizontal = 22.dp, vertical = 10.dp)
-                                )
+                                        .padding(vertical = 12.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        if (video) "VIDEO" else "FOTO",
+                                        color = if (selected) Color.Black else Color.White.copy(alpha = 0.72f),
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 1.5.sp
+                                    )
+                                }
                             }
                         }
                     }
