@@ -31,6 +31,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -39,6 +40,14 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.core.util.Consumer
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.shadow.Shadow
+import com.kyant.backdrop.shadow.InnerShadow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
@@ -101,6 +110,7 @@ private fun ICameraApp(installedCode: Long, installedName: String) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val cameraController = remember { LifecycleCameraController(context) }
+    val cameraBackdrop = rememberLayerBackdrop()
     var hasPermission by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
     }
@@ -179,7 +189,7 @@ private fun ICameraApp(installedCode: Long, installedName: String) {
                             it.controller = cameraController
                         }
                     },
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize().layerBackdrop(cameraBackdrop)
                 )
 
                 Column(
@@ -187,9 +197,9 @@ private fun ICameraApp(installedCode: Long, installedName: String) {
                     verticalArrangement = Arrangement.SpaceBetween
                 ) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        GlassButton("Tentang") { showUpdate = true }
+                        GlassButton("Tentang", cameraBackdrop) { showUpdate = true }
                         Text("ICAMERA", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                        GlassButton(if (flashOn) "Kilat: Nyala" else "Kilat: Mati") {
+                        GlassButton(if (flashOn) "Kilat: Nyala" else "Kilat: Mati", cameraBackdrop) {
                             flashOn = !flashOn
                             cameraController.enableTorch(flashOn && !frontCamera)
                         }
@@ -201,7 +211,15 @@ private fun ICameraApp(installedCode: Long, installedName: String) {
                                 Text(
                                     if (factor == 1f) "1×" else factor.toInt().toString() + "×",
                                     color = if (zoom == factor) Color.White else Color.LightGray,
-                                    modifier = Modifier.background(glass, CircleShape).clickable {
+                                    modifier = Modifier.drawBackdrop(
+                                        backdrop = cameraBackdrop,
+                                        shape = { CircleShape },
+                                        effects = { blur(18.dp.toPx()); lens(12.dp.toPx(), 22.dp.toPx()) },
+                                        highlight = { Highlight.Default },
+                                        shadow = { Shadow.Default },
+                                        innerShadow = { InnerShadow.Default },
+                                        onDrawSurface = { drawRect(Color.White.copy(alpha = 0.10f)) }
+                                    ).clickable {
                                         zoom = factor
                                         cameraController.cameraControl?.setZoomRatio(factor)
                                     }.padding(horizontal = 15.dp, vertical = 9.dp),
@@ -211,7 +229,7 @@ private fun ICameraApp(installedCode: Long, installedName: String) {
                         }
                         Spacer(Modifier.height(26.dp))
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                            GlassButton("Galeri") {
+                            GlassButton("Galeri", cameraBackdrop) {
                                 val uri = lastMedia
                                 val intent = if (uri != null) {
                                     android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(uri, if (videoMode) "video/*" else "image/*").addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -269,7 +287,7 @@ private fun ICameraApp(installedCode: Long, installedName: String) {
                                 if (isRecording) Box(Modifier.size(25.dp).background(Color.White, RoundedCornerShape(5.dp)))
                                 else Box(Modifier.size(58.dp).background(Color.White, CircleShape))
                             }
-                            GlassButton("Balik") {
+                            GlassButton("Balik", cameraBackdrop) {
                                 frontCamera = !frontCamera
                                 flashOn = false
                                 zoom = 1f
@@ -283,7 +301,15 @@ private fun ICameraApp(installedCode: Long, installedName: String) {
                                     color = if (videoMode == video) Color.White else Color.Gray,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.background(if (videoMode == video) glass else Color.Transparent, RoundedCornerShape(20.dp))
+                                    modifier = Modifier.then(if (videoMode == video) Modifier.drawBackdrop(
+                                            backdrop = cameraBackdrop,
+                                            shape = { RoundedCornerShape(20.dp) },
+                                            effects = { blur(18.dp.toPx()); lens(12.dp.toPx(), 22.dp.toPx()) },
+                                            highlight = { Highlight.Default },
+                                            shadow = { Shadow.Default },
+                                            innerShadow = { InnerShadow.Default },
+                                            onDrawSurface = { drawRect(Color.White.copy(alpha = 0.12f)) }
+                                        ) else Modifier)
                                         .clickable { if (!isRecording) videoMode = video }
                                         .padding(horizontal = 22.dp, vertical = 10.dp)
                                 )
@@ -297,9 +323,31 @@ private fun ICameraApp(installedCode: Long, installedName: String) {
 }
 
 @Composable
-private fun GlassButton(label: String, onClick: () -> Unit) {
-    Text(label, color = Color.White, fontSize = 12.sp,
-        modifier = Modifier.background(glass, RoundedCornerShape(22.dp)).clickable(onClick = onClick).padding(horizontal = 13.dp, vertical = 10.dp))
+private fun GlassButton(label: String, backdrop: com.kyant.backdrop.Backdrop, onClick: () -> Unit) {
+    Text(
+        label,
+        color = Color.White,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Medium,
+        modifier = Modifier
+            .drawBackdrop(
+                backdrop = backdrop,
+                shape = { RoundedCornerShape(24.dp) },
+                effects = {
+                    blur(18.dp.toPx())
+                    lens(14.dp.toPx(), 24.dp.toPx())
+                },
+                highlight = { Highlight.Default },
+                shadow = { Shadow.Default },
+                innerShadow = { InnerShadow.Default },
+                onDrawSurface = {
+                    drawRect(Color.White.copy(alpha = 0.12f))
+                    drawRect(Color.Black.copy(alpha = 0.06f))
+                }
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 15.dp, vertical = 11.dp)
+    )
 }
 
 @Composable
