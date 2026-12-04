@@ -1,0 +1,202 @@
+package com.icamera.app;
+
+import android.Manifest;
+import android.content.ContentValues;
+import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.MediaStore;
+import android.view.View;
+import android.widget.SeekBar;
+import android.widget.TextView;
+import android.widget.Toast;
+import android.content.Intent;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.camera.core.*;
+import androidx.camera.lifecycle.ProcessCameraProvider;
+import androidx.camera.video.*;
+import androidx.camera.view.PreviewView;
+import androidx.core.content.ContextCompat;
+import androidx.exifinterface.media.ExifInterface;
+import com.google.common.util.concurrent.ListenableFuture;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.text.SimpleDateFormat;
+import java.util.*;
+import java.util.concurrent.Executor;
+
+public class MainActivity extends AppCompatActivity {
+    private PreviewView previewView;
+    private ImageCapture imageCapture;
+    private VideoCapture<Recorder> videoCapture;
+    private Recording recording;
+    private Camera camera;
+    private ProcessCameraProvider provider;
+    private CameraSelector selector = CameraSelector.DEFAULT_BACK_CAMERA;
+    private boolean front=false, videoMode=false, torch=false, pro=false;
+    private TextView capture, status, flash, proStatus;
+    private View proPanel;
+    private Uri lastUri;
+    private final Executor executor = ContextCompat.getMainExecutor(this);
+
+    private final ActivityResultLauncher<String[]> permissions = registerForActivityResult(
+        new ActivityResultContracts.RequestMultiplePermissions(), result -> {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED) startCamera();
+            else toast("Izin kamera diperlukan.");
+        });
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().setFlags(1024,1024);
+        setContentView(R.layout.activity_main);
+        previewView=findViewById(R.id.viewFinder);
+        capture=findViewById(R.id.captureButton);
+        status=findViewById(R.id.statusText);
+        flash=findViewById(R.id.flashButton);
+        proPanel=findViewById(R.id.proPanel);
+        proStatus=findViewById(R.id.proStatus);
+        bindUi();
+        if(ContextCompat.checkSelfPermission(this,Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED) startCamera();
+        else permissions.launch(new String[]{Manifest.permission.CAMERA,Manifest.permission.RECORD_AUDIO});
+    }
+
+    private void bindUi() {
+        findViewById(R.id.captureButton).setOnClickListener(v -> captureMedia());
+        findViewById(R.id.switchButton).setOnClickListener(v -> { front=!front; selector=front?CameraSelector.DEFAULT_FRONT_CAMERA:CameraSelector.DEFAULT_BACK_CAMERA; startCamera(); });
+        findViewById(R.id.flashButton).setOnClickListener(v -> {
+            if(camera==null || front){toast("Flash tidak tersedia.");return;}
+            torch=!torch; camera.getCameraControl().enableTorch(torch); flash.setText(torch?"FLASH ON":"FLASH");
+        });
+        findViewById(R.id.galleryButton).setOnClickListener(v -> openGallery());
+        findViewById(R.id.photoMode).setOnClickListener(v -> setMode(false,false));
+        findViewById(R.id.videoMode).setOnClickListener(v -> setMode(true,false));
+        findViewById(R.id.proMode).setOnClickListener(v -> setMode(false,true));
+        findViewById(R.id.lutMode).setOnClickListener(v -> toast("Studio warna akan tersedia setelah modul LUT ditambahkan."));
+        findViewById(R.id.infoButton).setOnClickListener(v -> toast("iCAMERA 2.0.0 • Dikembangkan oleh Zora Dev"));
+        findViewById(R.id.zoom1).setOnClickListener(v -> zoom(1f));
+        findViewById(R.id.zoom2).setOnClickListener(v -> zoom(2f));
+        findViewById(R.id.zoom3).setOnClickListener(v -> zoom(3f));
+        ((SeekBar)findViewById(R.id.exposureSeek)).setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(SeekBar b,int p,boolean user){ if(user && camera!=null){ int range=camera.getCameraInfo().getExposureState().getExposureCompensationRange().getUpper(); int lower=camera.getCameraInfo().getExposureState().getExposureCompensationRange().getLower(); int value=lower+(int)((range-lower)*p/100f); camera.getCameraControl().setExposureCompensationIndex(value); proStatus.setText("Kompensasi eksposur: "+value); } }
+            public void onStartTrackingTouch(SeekBar b){} public void onStopTrackingTouch(SeekBar b){}
+        });
+    }
+
+    private void setMode(boolean video, boolean proMode) {
+        videoMode=video; pro=proMode; proPanel.setVisibility(pro?View.VISIBLE:View.GONE);
+        capture.setText(videoMode?(recording==null?"●":"■"):"●");
+        status.setText(videoMode?"MODE VIDEO":(pro?"MODE PRO":"MODE FOTO"));
+    }
+
+    private void startCamera() {
+        ListenableFuture<ProcessCameraProvider> future=ProcessCameraProvider.getInstance(this);
+        future.addListener(() -> {
+            try {
+                provider=future.get();
+                Preview preview=new Preview.Builder().build();
+                preview.setSurfaceProvider(previewView.getSurfaceProvider());
+                imageCapture=new ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY).setJpegQuality(95).build();
+                Recorder recorder=new Recorder.Builder().setQualitySelector(QualitySelector.from(Quality.HD)).build();
+                videoCapture=VideoCapture.withOutput(recorder);
+                provider.unbindAll();
+                camera=provider.bindToLifecycle(this,selector,preview,imageCapture,videoCapture);
+                status.setText(front?"KAMERA DEPAN":"KAMERA BELAKANG");
+            } catch(Exception e){ toast("Kamera gagal dibuka: "+e.getMessage()); }
+        },executor);
+    }
+
+    private void captureMedia() {
+        if(videoMode){ if(recording==null) startVideo(); else { recording.stop(); recording=null; capture.setText("●"); } }
+        else takePhoto();
+    }
+
+    private void takePhoto() {
+        if(imageCapture==null)return;
+        String stamp=new SimpleDateFormat("yyyyMMdd_HHmmss",Locale.US).format(new Date());
+        ContentValues values=new ContentValues();
+        values.put(MediaStore.Images.Media.DISPLAY_NAME,"iCAMERA_"+stamp+".jpg");
+        values.put(MediaStore.Images.Media.MIME_TYPE,"image/jpeg");
+        if(Build.VERSION.SDK_INT>=29) values.put(MediaStore.Images.Media.RELATIVE_PATH,"DCIM/iCAMERA");
+        ImageCapture.OutputFileOptions output=new ImageCapture.OutputFileOptions.Builder(getContentResolver(),MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values).build();
+        imageCapture.takePicture(output,executor,new ImageCapture.OnImageSavedCallback(){
+            @Override public void onImageSaved(@NonNull ImageCapture.OutputFileResults result){
+                lastUri=result.getSavedUri();
+                if(lastUri!=null) applyWatermark(lastUri);
+                toast("Foto disimpan di DCIM/iCAMERA");
+            }
+            @Override public void onError(@NonNull ImageCaptureException e){toast("Gagal mengambil foto: "+e.getMessage());}
+        });
+    }
+
+    private void applyWatermark(Uri uri) {
+        try {
+            Bitmap source;
+            try(InputStream in=getContentResolver().openInputStream(uri)){ source=BitmapFactory.decodeStream(in); }
+            if(source==null)return;
+            Bitmap mutable=source.copy(Bitmap.Config.ARGB_8888,true);
+            Canvas canvas=new Canvas(mutable);
+            float scale=mutable.getWidth()/1080f;
+            float pad=28*scale, h=94*scale, y=mutable.getHeight()-pad-h;
+            Paint p=new Paint(3);
+            p.setColor(0xB8202026);
+            RectF box=new RectF(pad,y,mutable.getWidth()-pad,y+h);
+            canvas.drawRoundRect(box,h/2,h/2,p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1,1.5f*scale)); p.setColor(0x99FFFFFF);
+            canvas.drawRoundRect(box,h/2,h/2,p);
+            p.setStyle(Paint.Style.FILL); p.setColor(0xFFFFFFFF); p.setFakeBoldText(true); p.setTextSize(26*scale);
+            String device=(Build.MANUFACTURER+" "+Build.MODEL).toUpperCase(Locale.ROOT);
+            canvas.drawText(device,pad+24*scale,y+37*scale,p);
+            p.setTextSize(19*scale); p.setColor(0xFFE8C34A);
+            canvas.drawText("iCAMERA",pad+24*scale,y+68*scale,p);
+            p.setColor(0xFFFFFFFF); p.setTextAlign(Paint.Align.RIGHT); p.setTextSize(20*scale); p.setFakeBoldText(true);
+            canvas.drawText("FOTO  •  ZORA DEV",mutable.getWidth()-pad-22*scale,y+40*scale,p);
+            p.setTextSize(17*scale); p.setFakeBoldText(false);
+            String date=new SimpleDateFormat("dd MMM yyyy  •  HH:mm",Locale.getDefault()).format(new Date());
+            canvas.drawText(date,mutable.getWidth()-pad-22*scale,y+68*scale,p);
+            try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){ mutable.compress(Bitmap.CompressFormat.JPEG,95,out); }
+            source.recycle(); mutable.recycle();
+        } catch(Exception e){ android.util.Log.e("iCAMERA","Watermark gagal",e); }
+    }
+
+    private void startVideo() {
+        if(videoCapture==null)return;
+        if(ContextCompat.checkSelfPermission(this,Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
+            permissions.launch(new String[]{Manifest.permission.CAMERA,Manifest.permission.RECORD_AUDIO}); return;
+        }
+        ContentValues values=new ContentValues();
+        values.put(MediaStore.Video.Media.DISPLAY_NAME,"iCAMERA_"+System.currentTimeMillis()+".mp4");
+        values.put(MediaStore.Video.Media.MIME_TYPE,"video/mp4");
+        if(Build.VERSION.SDK_INT>=29) values.put(MediaStore.Video.Media.RELATIVE_PATH,"DCIM/iCAMERA");
+        MediaStoreOutputOptions output=new MediaStoreOutputOptions.Builder(getContentResolver(),MediaStore.Video.Media.EXTERNAL_CONTENT_URI).setContentValues(values).build();
+        recording=videoCapture.getOutput().prepareRecording(this,output).withAudioEnabled().start(executor,event->{
+            if(event instanceof VideoRecordEvent.Start){ capture.setText("■"); status.setText("SEDANG MEREKAM"); }
+            if(event instanceof VideoRecordEvent.Finalize){
+                VideoRecordEvent.Finalize end=(VideoRecordEvent.Finalize)event;
+                recording=null; capture.setText("●"); status.setText("iCAMERA • ZORA DEV");
+                if(!end.hasError()) toast("Video tersimpan di DCIM/iCAMERA"); else toast("Rekaman gagal.");
+            }
+        });
+    }
+
+    private void zoom(float factor) {
+        if(camera==null)return;
+        float max=camera.getCameraInfo().getZoomState().getValue().getMaxZoomRatio();
+        camera.getCameraControl().setZoomRatio(Math.min(factor,max));
+    }
+    private void openGallery(){
+        Intent intent=new Intent(Intent.ACTION_VIEW,MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
+        intent.setType("image/*");
+        try{startActivity(intent);}catch(Exception e){toast("Galeri tidak ditemukan.");}
+    }
+    private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
+    @Override protected void onDestroy(){ if(recording!=null){recording.stop();recording=null;} super.onDestroy(); }
+}

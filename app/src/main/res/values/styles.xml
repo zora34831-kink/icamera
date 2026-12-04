@@ -1,0 +1,23 @@
+<resources>
+    <style name="AppTheme" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">#111116</item>
+        <item name="colorPrimaryVariant">#08080B</item>
+        <item name="colorSecondary">#D9D9E0</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:statusBarColor">#08080B</item>
+        <item name="android:navigationBarColor">#08080B</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+    <style name="GlassButton">
+        <item name="android:layout_width">wrap_content</item><item name="android:layout_height">44dp</item>
+        <item name="android:gravity">center</item><item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item><item name="android:textColor">#FFFFFF</item>
+        <item name="android:textSize">11sp</item><item name="android:background">@drawable/glass_pill</item>
+    </style>
+    <style name="ModeButton">
+        <item name="android:layout_width">wrap_content</item><item name="android:layout_height">40dp</item>
+        <item name="android:gravity">center</item><item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item><item name="android:textColor">#FFFFFF</item>
+        <item name="android:textSize">10sp</item>
+    </style>
+</resources>

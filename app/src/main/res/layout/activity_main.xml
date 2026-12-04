@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+ android:layout_width="match_parent" android:layout_height="match_parent" android:background="#08080B">
+ <androidx.camera.view.PreviewView android:id="@+id/viewFinder" android:layout_width="match_parent" android:layout_height="match_parent" app:scaleType="fillCenter"/>
+ <View android:layout_width="match_parent" android:layout_height="match_parent" android:background="#18000000"/>
+ <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="18dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="54dp" android:gravity="center_vertical" android:orientation="horizontal">
+   <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="iCAMERA" android:textColor="#FFFFFF" android:textSize="21sp" android:textStyle="bold" android:letterSpacing=".12"/>
+   <TextView android:id="@+id/flashButton" style="@style/GlassButton" android:text="FLASH"/>
+   <Space android:layout_width="8dp" android:layout_height="1dp"/>
+   <TextView android:id="@+id/infoButton" style="@style/GlassButton" android:text="INFO"/>
+  </LinearLayout>
+  <Space android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1"/>
+  <HorizontalScrollView android:layout_width="match_parent" android:layout_height="48dp" android:scrollbars="none">
+   <LinearLayout android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center" android:background="@drawable/glass_panel" android:paddingStart="5dp" android:paddingEnd="5dp">
+    <TextView android:id="@+id/photoMode" style="@style/ModeButton" android:text="FOTO"/>
+    <TextView android:id="@+id/videoMode" style="@style/ModeButton" android:text="VIDEO"/>
+    <TextView android:id="@+id/proMode" style="@style/ModeButton" android:text="PRO"/>
+    <TextView android:id="@+id/lutMode" style="@style/ModeButton" android:text="WARNA"/>
+   </LinearLayout>
+  </HorizontalScrollView>
+  <LinearLayout android:id="@+id/proPanel" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="12dp" android:layout_marginTop="8dp" android:background="@drawable/glass_panel" android:visibility="gone">
+   <TextView android:id="@+id/proStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Kontrol manual kamera" android:textColor="#FFFFFF" android:textSize="11sp"/>
+   <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Kompensasi eksposur" android:textColor="#D0D0D8" android:textSize="10sp"/>
+   <SeekBar android:id="@+id/exposureSeek" android:layout_width="match_parent" android:layout_height="32dp"/>
+  </LinearLayout>
+  <Space android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1"/>
+  <LinearLayout android:layout_width="match_parent" android:layout_height="56dp" android:gravity="center" android:orientation="horizontal" android:background="@drawable/glass_panel" android:layout_marginBottom="14dp">
+   <TextView android:id="@+id/zoom1" style="@style/ModeButton" android:text="1×"/>
+   <TextView android:id="@+id/zoom2" style="@style/ModeButton" android:text="2×"/>
+   <TextView android:id="@+id/zoom3" style="@style/ModeButton" android:text="3×"/>
+  </LinearLayout>
+  <LinearLayout android:layout_width="match_parent" android:layout_height="86dp" android:gravity="center_vertical" android:orientation="horizontal">
+   <TextView android:id="@+id/galleryButton" android:layout_width="62dp" android:layout_height="58dp" android:gravity="center" android:text="GALERI" android:textColor="#FFFFFF" android:textSize="9sp" android:background="@drawable/glass_panel"/>
+   <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1"/>
+   <FrameLayout android:layout_width="78dp" android:layout_height="78dp" android:padding="7dp" android:background="@drawable/glass_panel">
+    <TextView android:id="@+id/captureButton" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:text="●" android:textColor="#FFFFFF" android:textSize="43sp"/>
+   </FrameLayout>
+   <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1"/>
+   <TextView android:id="@+id/switchButton" android:layout_width="62dp" android:layout_height="58dp" android:gravity="center" android:text="BALIK" android:textColor="#FFFFFF" android:textSize="9sp" android:background="@drawable/glass_panel"/>
+  </LinearLayout>
+  <TextView android:id="@+id/statusText" android:layout_width="match_parent" android:layout_height="25dp" android:gravity="center" android:text="ZORA DEV  •  iCAMERA" android:textColor="#BFFFFFFF" android:textSize="10sp" android:letterSpacing=".1"/>
+ </LinearLayout>
+</FrameLayout>

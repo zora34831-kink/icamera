@@ -1,45 +1,28 @@
-# ICAMERA
+# iCAMERA 2.0.0
+Aplikasi kamera Android milik **Zora Dev**. Proyek baru menggunakan **Java + XML**, CameraX, dan antarmuka gelap bergaya Liquid Glass.
 
-Aplikasi kamera Android yang dikembangkan oleh **Zora Dev**.
+## Fitur aktif
+- Pratinjau kamera langsung.
+- Foto JPEG kualitas 95.
+- Watermark pada foto: model perangkat, tulisan iCAMERA, tanggal dan waktu.
+- Video HD dengan audio.
+- Kamera depan/belakang, lampu kilat, dan zoom digital sesuai kemampuan perangkat.
+- Mode Pro dengan kompensasi eksposur.
+- Penyimpanan foto/video di DCIM/iCAMERA.
+- Identitas aplikasi dipertahankan: com.icamera.app.
 
-## Fitur saat ini
-- Pratinjau kamera langsung menggunakan CameraX.
-- Mengambil foto dan menyimpan ke galeri perangkat.
-- Merekam video dan menyimpan ke galeri.
-- Beralih kamera depan dan belakang.
-- Lampu kilat perangkat (jika tersedia).
-- Pilihan pembesaran 1x, 2x, dan 3x (bergantung kemampuan kamera).
-- Halaman informasi aplikasi dan pemeriksaan pembaruan melalui JSON daring.
+## Catatan fitur
+Panel Liquid Glass menggunakan lapisan transparan dan garis kaca; efek blur/lens penuh berbeda menurut versi Android dan perangkat. Watermark saat ini menampilkan model perangkat serta tanggal/waktu aktual; tidak mengarang nilai shutter/ISO/fokus. Mode LUT belum aktif dan tombol WARNA memberi pemberitahuan. AI Depth, MiDaS/Depth Anything, Live Photo, dan stabilisasi vendor belum diintegrasikan pada build ini.
 
-## Pemeriksaan pembaruan
-Manifest:
-`https://raw.githubusercontent.com/zora34831-kink/icamera/main/version.json`
+## Build AndroidIDE
+- Buka folder repository sebagai proyek Gradle.
+- Gunakan JDK 17, Android SDK Platform 35, Gradle 8.13, dan Android Gradle Plugin 8.13.2.
+- Sinkronkan Gradle, lalu jalankan `:app:assembleDebug`.
+- APK: `app/build/outputs/apk/debug/app-debug.apk`.
+- Berikan izin kamera dan mikrofon saat pertama kali dibuka.
 
-Untuk menerbitkan versi baru:
-1. Naikkan `versionCode` dan `versionName` pada `app/build.gradle.kts`.
-2. Bangun APK rilis dan tandatangani dengan kunci yang sama seperti versi sebelumnya.
-3. Buat GitHub Release dan unggah aset dengan nama persis `ICAMERA.apk`.
-4. Perbarui `version.json` dengan nomor versi, catatan, ukuran, dan tautan APK.
-5. Pastikan tautan unduhan pada manifest benar-benar tersedia.
-
-APK pembaruan harus memakai applicationId dan sertifikat penandatanganan yang sama agar Android dapat memasangnya sebagai pembaruan. Pengguna tetap menyetujui pemasangan melalui Android.
-
-## Build di AndroidIDE
-1. Buka repositori ini sebagai proyek Gradle.
-2. Gunakan JDK 17 dan tunggu sinkronisasi.
-3. Jalankan tugas `assembleDebug`.
-4. APK uji akan berada di `app/build/outputs/apk/debug/app-debug.apk`.
-
-GitHub Actions juga menjalankan build otomatis setiap ada perubahan pada cabang utama.
-
-## Batasan yang diketahui
-- Efek Liquid Glass dari pustaka Kyant0 belum diintegrasikan.
-- Mode potret, panorama, dan sinematik belum tersedia; aplikasi saat ini menyediakan foto dan video dasar melalui CameraX.
-- Tombol zoom merupakan pilihan tingkat pembesaran perangkat lunak; tidak menjamin lensa optik 0,5x/2x/3x.
-- Kualitas foto/video, lampu kilat, dan kamera depan bergantung pada dukungan perangkat.
-- APK belum diterbitkan sebagai GitHub Release. Tautan unduhan akan aktif setelah aset `ICAMERA.apk` diunggah.
-
-## Pengembang
-**ZORA DEV**
-
-ICAMERA © 2026
+## Identitas
+- Nama: iCAMERA
+- Pengembang: Zora Dev
+- Application ID: com.icamera.app
+- Versi: 2.0.0
