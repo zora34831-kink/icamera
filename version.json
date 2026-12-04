@@ -4,9 +4,9 @@
   "changelog": [
     "Rilis awal ICAMERA.",
     "Pemeriksaan versi melalui manifest daring.",
-    "Informasi aplikasi oleh ZORA DEV."
+    "Informasi aplikasi oleh Zora Dev."
   ],
-  "apkUrl": "https://github.com/zora34831-kink/icamera/releases/latest",
+  "apkUrl": "https://github.com/zora34831-kink/icamera/releases/latest/download/ICAMERA.apk",
   "apkSize": "Belum tersedia",
   "forceUpdate": false
 }
