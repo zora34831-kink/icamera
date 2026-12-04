@@ -15,6 +15,7 @@ import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.view.LifecycleCameraController
+import androidx.camera.view.video.AudioConfig
 import androidx.camera.view.PreviewView
 import androidx.camera.video.MediaStoreOutputOptions
 import androidx.camera.video.Recording
@@ -257,6 +258,7 @@ private fun ICameraApp(installedCode: Long, installedName: String) {
                                                 try {
                                                     recording = cameraController.startRecording(
                                                         output,
+                                                        if (audioPermission) AudioConfig.create(true) else AudioConfig.AUDIO_DISABLED,
                                                         ContextCompat.getMainExecutor(context),
                                                         Consumer<VideoRecordEvent> { event ->
                                                             if (event is VideoRecordEvent.Finalize) {
