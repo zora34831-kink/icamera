@@ -10,6 +10,8 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CaptureRequest;
+import android.hardware.camera2.CameraMetadata;
+import android.util.Range;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -52,6 +54,11 @@ public class MainActivity extends AppCompatActivity {
     private View proPanel;
     private Uri lastUri;
     private int whiteBalanceIndex = 0;
+    private Range<Integer> isoRange;
+    private Range<Long> exposureTimeRange;
+    private float minFocusDistance;
+    private boolean manualSensorSupported;
+    private boolean updatingControls = false;
     private final int[] whiteBalanceModes = {CaptureRequest.CONTROL_AWB_MODE_AUTO, CaptureRequest.CONTROL_AWB_MODE_DAYLIGHT, CaptureRequest.CONTROL_AWB_MODE_CLOUDY_DAYLIGHT, CaptureRequest.CONTROL_AWB_MODE_SHADE, CaptureRequest.CONTROL_AWB_MODE_INCANDESCENT, CaptureRequest.CONTROL_AWB_MODE_FLUORESCENT};
     private final String[] whiteBalanceNames = {"OTOMATIS", "SIANG", "BERAWAN", "TEDUH", "LAMPU", "NEON"};
     private CubeLut selectedLut;
@@ -109,10 +116,99 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.zoom1).setOnClickListener(v -> zoom(1f));
         findViewById(R.id.zoom2).setOnClickListener(v -> zoom(2f));
         findViewById(R.id.zoom3).setOnClickListener(v -> zoom(3f));
+        setupProControls();
         ((SeekBar)findViewById(R.id.exposureSeek)).setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
             public void onProgressChanged(SeekBar b,int p,boolean user){ if(user && camera!=null){ int range=camera.getCameraInfo().getExposureState().getExposureCompensationRange().getUpper(); int lower=camera.getCameraInfo().getExposureState().getExposureCompensationRange().getLower(); int value=lower+(int)((range-lower)*p/100f); camera.getCameraControl().setExposureCompensationIndex(value); proStatus.setText("Kompensasi eksposur: "+value); } }
             public void onStartTrackingTouch(SeekBar b){} public void onStopTrackingTouch(SeekBar b){}
         });
+    }
+
+    private void setupProControls() {
+        SeekBar iso = findViewById(R.id.isoSeek);
+        SeekBar shutter = findViewById(R.id.shutterSeek);
+        SeekBar focus = findViewById(R.id.focusSeek);
+        iso.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar b,int p,boolean user) {
+                if (!user || !manualSensorSupported || camera == null || isoRange == null) return;
+                int value = isoRange.getLower() + Math.round((isoRange.getUpper()-isoRange.getLower()) * p / 1000f);
+                applyManualSensor(value, currentExposureTime());
+                ((TextView)findViewById(R.id.isoValue)).setText("ISO " + value);
+            }
+            public void onStartTrackingTouch(SeekBar b) {}
+            public void onStopTrackingTouch(SeekBar b) {}
+        });
+        shutter.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar b,int p,boolean user) {
+                if (!user || !manualSensorSupported || camera == null || exposureTimeRange == null) return;
+                long min=exposureTimeRange.getLower(), max=exposureTimeRange.getUpper();
+                long value=(long)(min*Math.pow((double)max/min,p/1000.0));
+                applyManualSensor(currentIso(), value);
+                ((TextView)findViewById(R.id.shutterValue)).setText("RANA 1/" + Math.max(1,Math.round(1_000_000_000.0/value)) + " dtk");
+            }
+            public void onStartTrackingTouch(SeekBar b) {}
+            public void onStopTrackingTouch(SeekBar b) {}
+        });
+        focus.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar b,int p,boolean user) {
+                if (!user || camera == null || minFocusDistance <= 0) return;
+                float distance = minFocusDistance * (1000-p)/1000f;
+                try {
+                    CaptureRequestOptions opts = new CaptureRequestOptions.Builder()
+                        .setCaptureRequestOption(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_OFF)
+                        .setCaptureRequestOption(CaptureRequest.LENS_FOCUS_DISTANCE, distance).build();
+                    Camera2CameraControl.from(camera.getCameraControl()).setCaptureRequestOptions(opts);
+                    ((TextView)findViewById(R.id.focusValue)).setText("FOKUS " + String.format(Locale.US,"%.2f",distance) + "D");
+                } catch (Exception e) { proStatus.setText("Fokus manual tidak tersedia."); }
+            }
+            public void onStartTrackingTouch(SeekBar b) {}
+            public void onStopTrackingTouch(SeekBar b) {}
+        });
+    }
+
+    private int currentIso() {
+        SeekBar b=findViewById(R.id.isoSeek);
+        if (isoRange==null) return 100;
+        return isoRange.getLower()+Math.round((isoRange.getUpper()-isoRange.getLower())*b.getProgress()/1000f);
+    }
+
+    private long currentExposureTime() {
+        if (exposureTimeRange==null) return 10_000_000L;
+        int p=((SeekBar)findViewById(R.id.shutterSeek)).getProgress();
+        return (long)(exposureTimeRange.getLower()*Math.pow((double)exposureTimeRange.getUpper()/exposureTimeRange.getLower(),p/1000.0));
+    }
+
+    private void applyManualSensor(int iso,long exposureNanos) {
+        try {
+            CaptureRequestOptions opts=new CaptureRequestOptions.Builder()
+                .setCaptureRequestOption(CaptureRequest.CONTROL_AE_MODE,CaptureRequest.CONTROL_AE_MODE_OFF)
+                .setCaptureRequestOption(CaptureRequest.SENSOR_SENSITIVITY,iso)
+                .setCaptureRequestOption(CaptureRequest.SENSOR_EXPOSURE_TIME,exposureNanos)
+                .build();
+            Camera2CameraControl.from(camera.getCameraControl()).setCaptureRequestOptions(opts);
+            proStatus.setText("Eksposur manual aktif");
+        } catch(Exception e) { proStatus.setText("Kontrol manual tidak didukung kamera."); }
+    }
+
+    private void readCameraCapabilities() {
+        manualSensorSupported=false; isoRange=null; exposureTimeRange=null; minFocusDistance=0f;
+        try {
+            Camera2CameraInfo info=Camera2CameraInfo.from(camera.getCameraInfo());
+            int[] caps=info.getCameraCharacteristic(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES);
+            if(caps!=null) for(int cap:caps) if(cap==CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR) manualSensorSupported=true;
+            isoRange=info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE);
+            exposureTimeRange=info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE);
+            Float min=info.getCameraCharacteristic(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE);
+            minFocusDistance=min==null?0f:min;
+        } catch(Exception ignored) {}
+        boolean sensorOk=manualSensorSupported && isoRange!=null && exposureTimeRange!=null && !front;
+        findViewById(R.id.isoSeek).setEnabled(sensorOk);
+        findViewById(R.id.shutterSeek).setEnabled(sensorOk);
+        findViewById(R.id.focusSeek).setEnabled(minFocusDistance>0f && !front);
+        proStatus.setText(sensorOk ? "ISO dan rana manual tersedia" : "ISO/rana manual tidak didukung kamera ini");
+        if(!sensorOk) {
+            ((TextView)findViewById(R.id.isoValue)).setText("ISO otomatis");
+            ((TextView)findViewById(R.id.shutterValue)).setText("RANA otomatis");
+        }
     }
 
     private void cycleWhiteBalance() {
@@ -164,6 +260,7 @@ public class MainActivity extends AppCompatActivity {
                 videoCapture=VideoCapture.withOutput(recorder);
                 provider.unbindAll();
                 camera=provider.bindToLifecycle(this,selector,preview,imageCapture,videoCapture);
+                readCameraCapabilities();
                 status.setText(front?"KAMERA DEPAN":"KAMERA BELAKANG");
             } catch(Exception e){ toast("Kamera gagal dibuka: "+e.getMessage()); }
         },executor);
