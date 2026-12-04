@@ -21,7 +21,7 @@ jobs:
       - name: Siapkan Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: '8.13'
       - name: Bangun APK uji
         run: gradle assembleDebug
       - name: Simpan APK
