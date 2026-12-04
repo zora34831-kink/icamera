@@ -8,6 +8,8 @@ import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.hardware.camera2.CameraCharacteristics;
+import android.hardware.camera2.CaptureRequest;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -23,6 +25,9 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.camera.core.*;
+import androidx.camera.camera2.interop.Camera2CameraControl;
+import androidx.camera.camera2.interop.Camera2CameraInfo;
+import androidx.camera.camera2.interop.CaptureRequestOptions;
 import androidx.camera.lifecycle.ProcessCameraProvider;
 import androidx.camera.video.*;
 import androidx.camera.view.PreviewView;
@@ -46,6 +51,9 @@ public class MainActivity extends AppCompatActivity {
     private TextView capture, status, flash, proStatus;
     private View proPanel;
     private Uri lastUri;
+    private int whiteBalanceIndex = 0;
+    private final int[] whiteBalanceModes = {CaptureRequest.CONTROL_AWB_MODE_AUTO, CaptureRequest.CONTROL_AWB_MODE_DAYLIGHT, CaptureRequest.CONTROL_AWB_MODE_CLOUDY_DAYLIGHT, CaptureRequest.CONTROL_AWB_MODE_SHADE, CaptureRequest.CONTROL_AWB_MODE_INCANDESCENT, CaptureRequest.CONTROL_AWB_MODE_FLUORESCENT};
+    private final String[] whiteBalanceNames = {"OTOMATIS", "SIANG", "BERAWAN", "TEDUH", "LAMPU", "NEON"};
     private CubeLut selectedLut;
     private final ActivityResultLauncher<String> lutPicker=registerForActivityResult(new ActivityResultContracts.GetContent(),uri->{if(uri!=null)loadLut(uri);});
     private final Executor executor = ContextCompat.getMainExecutor(this);
@@ -96,6 +104,7 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.videoMode).setOnClickListener(v -> setMode(true,false));
         findViewById(R.id.proMode).setOnClickListener(v -> setMode(false,true));
         findViewById(R.id.lutMode).setOnClickListener(v -> { if(selectedLut==null) lutPicker.launch("*/*"); else applyLutToLastPhoto(); });
+        findViewById(R.id.whiteBalanceButton).setOnClickListener(v -> cycleWhiteBalance());
         findViewById(R.id.infoButton).setOnClickListener(v -> toast("iCAMERA 2.0.0 • Dikembangkan oleh Zora Dev"));
         findViewById(R.id.zoom1).setOnClickListener(v -> zoom(1f));
         findViewById(R.id.zoom2).setOnClickListener(v -> zoom(2f));
@@ -104,6 +113,37 @@ public class MainActivity extends AppCompatActivity {
             public void onProgressChanged(SeekBar b,int p,boolean user){ if(user && camera!=null){ int range=camera.getCameraInfo().getExposureState().getExposureCompensationRange().getUpper(); int lower=camera.getCameraInfo().getExposureState().getExposureCompensationRange().getLower(); int value=lower+(int)((range-lower)*p/100f); camera.getCameraControl().setExposureCompensationIndex(value); proStatus.setText("Kompensasi eksposur: "+value); } }
             public void onStartTrackingTouch(SeekBar b){} public void onStopTrackingTouch(SeekBar b){}
         });
+    }
+
+    private void cycleWhiteBalance() {
+        if (camera == null) return;
+        try {
+            int[] supported = Camera2CameraInfo.from(camera.getCameraInfo())
+                .getCameraCharacteristic(CameraCharacteristics.CONTROL_AWB_AVAILABLE_MODES);
+            if (supported == null || supported.length == 0) {
+                toast("Pengaturan white balance tidak didukung kamera ini.");
+                return;
+            }
+            int next = whiteBalanceIndex;
+            boolean found = false;
+            for (int i = 0; i < whiteBalanceModes.length; i++) {
+                next = (whiteBalanceIndex + 1 + i) % whiteBalanceModes.length;
+                for (int mode : supported) {
+                    if (mode == whiteBalanceModes[next]) { found = true; break; }
+                }
+                if (found) break;
+            }
+            if (!found) { toast("Tidak ada mode white balance tambahan."); return; }
+            whiteBalanceIndex = next;
+            CaptureRequestOptions options = new CaptureRequestOptions.Builder()
+                .setCaptureRequestOption(CaptureRequest.CONTROL_AWB_MODE, whiteBalanceModes[next])
+                .build();
+            Camera2CameraControl.from(camera.getCameraControl()).setCaptureRequestOptions(options);
+            ((TextView)findViewById(R.id.whiteBalanceButton)).setText(whiteBalanceNames[next]);
+            proStatus.setText("White balance: " + whiteBalanceNames[next]);
+        } catch (Exception e) {
+            toast("White balance tidak dapat diubah pada kamera ini.");
+        }
     }
 
     private void setMode(boolean video, boolean proMode) {
