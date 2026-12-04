@@ -16,7 +16,7 @@ import android.view.View;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.content.Intent;
+import android.content.Intent;\nimport android.graphics.Bitmap;\nimport android.graphics.BitmapFactory;\nimport java.io.InputStream;\nimport java.io.OutputStream;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
@@ -45,7 +45,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean front=false, videoMode=false, torch=false, pro=false;
     private TextView capture, status, flash, proStatus;
     private View proPanel;
-    private Uri lastUri;
+    private Uri lastUri;\n    private CubeLut selectedLut;\n    private final ActivityResultLauncher<String> lutPicker=registerForActivityResult(new ActivityResultContracts.GetContent(),uri->{if(uri!=null)loadLut(uri);});
     private final Executor executor = ContextCompat.getMainExecutor(this);
 
     private final ActivityResultLauncher<String[]> permissions = registerForActivityResult(
@@ -80,7 +80,7 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.photoMode).setOnClickListener(v -> setMode(false,false));
         findViewById(R.id.videoMode).setOnClickListener(v -> setMode(true,false));
         findViewById(R.id.proMode).setOnClickListener(v -> setMode(false,true));
-        findViewById(R.id.lutMode).setOnClickListener(v -> toast("Studio warna akan tersedia setelah modul LUT ditambahkan."));
+        findViewById(R.id.lutMode).setOnClickListener(v -> { if(selectedLut==null) lutPicker.launch("*/*"); else applyLutToLastPhoto(); });
         findViewById(R.id.infoButton).setOnClickListener(v -> toast("iCAMERA 2.0.0 • Dikembangkan oleh Zora Dev"));
         findViewById(R.id.zoom1).setOnClickListener(v -> zoom(1f));
         findViewById(R.id.zoom2).setOnClickListener(v -> zoom(2f));
@@ -130,7 +130,7 @@ public class MainActivity extends AppCompatActivity {
         imageCapture.takePicture(output,executor,new ImageCapture.OnImageSavedCallback(){
             @Override public void onImageSaved(@NonNull ImageCapture.OutputFileResults result){
                 lastUri=result.getSavedUri();
-                if(lastUri!=null) applyWatermark(lastUri);
+                if(lastUri!=null) { if(selectedLut!=null) applyLut(lastUri); applyWatermark(lastUri); }
                 toast("Foto disimpan di DCIM/iCAMERA");
             }
             @Override public void onError(@NonNull ImageCaptureException e){toast("Gagal mengambil foto: "+e.getMessage());}
@@ -167,7 +167,28 @@ public class MainActivity extends AppCompatActivity {
         } catch(Exception e){ android.util.Log.e("iCAMERA","Watermark gagal",e); }
     }
 
-    private void startVideo() {
+
+    private void loadLut(Uri uri) {
+        try(InputStream in=getContentResolver().openInputStream(uri)) {
+            selectedLut=CubeLut.read(in);
+            ((TextView)findViewById(R.id.lutMode)).setText("LUT AKTIF");
+            toast("LUT dimuat. Foto berikutnya akan memakai LUT ini.");
+        } catch(Exception e) { selectedLut=null; toast("File LUT tidak valid: "+e.getMessage()); }
+    }
+    private void applyLutToLastPhoto() {
+        if(lastUri==null){toast("Ambil foto terlebih dahulu.");return;}
+        applyLut(lastUri); toast("LUT diterapkan ke foto terakhir.");
+    }
+    private void applyLut(Uri uri) {
+        if(selectedLut==null)return;
+        try {
+            Bitmap src; try(InputStream in=getContentResolver().openInputStream(uri)){src=BitmapFactory.decodeStream(in);}
+            if(src==null)return; Bitmap result=selectedLut.apply(src);
+            try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){if(out!=null)result.compress(Bitmap.CompressFormat.JPEG,96,out);}
+            src.recycle();result.recycle();
+        } catch(Exception e){android.util.Log.e("iCAMERA","LUT error",e);}
+    }
+\n    private void startVideo() {
         if(videoCapture==null)return;
         if(ContextCompat.checkSelfPermission(this,Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
             permissions.launch(new String[]{Manifest.permission.CAMERA,Manifest.permission.RECORD_AUDIO}); return;
