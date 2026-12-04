@@ -1,0 +1,12 @@
+{
+  "versionName": "1.0.0",
+  "versionCode": 1,
+  "changelog": [
+    "Rilis awal ICAMERA.",
+    "Pemeriksaan versi melalui manifest daring.",
+    "Informasi aplikasi oleh ZORA DEV."
+  ],
+  "apkUrl": "https://github.com/zora34831-kink/icamera/releases/latest",
+  "apkSize": "Belum tersedia",
+  "forceUpdate": false
+}
