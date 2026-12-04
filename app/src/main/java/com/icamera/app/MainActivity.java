@@ -17,7 +17,7 @@ import android.view.MotionEvent;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.content.Intent;\nimport android.graphics.Bitmap;\nimport android.graphics.BitmapFactory;\nimport java.io.InputStream;\nimport java.io.OutputStream;
+import android.content.Intent;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
@@ -45,7 +45,9 @@ public class MainActivity extends AppCompatActivity {
     private boolean front=false, videoMode=false, torch=false, pro=false;
     private TextView capture, status, flash, proStatus;
     private View proPanel;
-    private Uri lastUri;\n    private CubeLut selectedLut;\n    private final ActivityResultLauncher<String> lutPicker=registerForActivityResult(new ActivityResultContracts.GetContent(),uri->{if(uri!=null)loadLut(uri);});
+    private Uri lastUri;
+    private CubeLut selectedLut;
+    private final ActivityResultLauncher<String> lutPicker=registerForActivityResult(new ActivityResultContracts.GetContent(),uri->{if(uri!=null)loadLut(uri);});
     private final Executor executor = ContextCompat.getMainExecutor(this);
 
     private final ActivityResultLauncher<String[]> permissions = registerForActivityResult(
@@ -201,7 +203,8 @@ public class MainActivity extends AppCompatActivity {
             src.recycle();result.recycle();
         } catch(Exception e){android.util.Log.e("iCAMERA","LUT error",e);}
     }
-\n    private void startVideo() {
+
+    private void startVideo() {
         if(videoCapture==null)return;
         if(ContextCompat.checkSelfPermission(this,Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
             permissions.launch(new String[]{Manifest.permission.CAMERA,Manifest.permission.RECORD_AUDIO}); return;
